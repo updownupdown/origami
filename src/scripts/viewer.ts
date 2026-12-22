@@ -177,20 +177,39 @@ class FatLines {
  */
 const EDGE_PARS = `
 uniform vec3 uInk;
+uniform vec3 uHi;
 uniform float uPx;
 varying vec3 vBary; varying vec3 vEdge; varying vec3 vRayA; varying vec3 vRayB; varying vec3 vRayEA; varying vec3 vRayEB;
 // f: three functions that fall to 0 on a line each; e: how strongly each line is drawn (-1: not at all).
-float inkOf(vec3 f, vec3 e) {
+// x: the ink line; y: a light band just inside the strong lines (edges of the paper and folded edges),
+// like the lit edge of a real fold, so layers of dark paper stay apart where a dark line alone would not show.
+vec2 inkOf(vec3 f, vec3 e) {
   vec3 px = f / max(sqrt(dFdx(f) * dFdx(f) + dFdy(f) * dFdy(f)), vec3(1e-6)) / uPx;
   vec3 wd = 0.7 + 0.95 * e;
-  vec3 ln = (1.0 - smoothstep(wd - 0.55, wd + 0.55, px)) * step(-0.5, e) * (0.26 + 0.6 * e);
-  return max(ln.x, max(ln.y, ln.z));
+  vec3 on = step(-0.5, e);
+  vec3 ln = (1.0 - smoothstep(wd - 0.55, wd + 0.55, px)) * on * (0.26 + 0.6 * e);
+  vec3 hi = smoothstep(wd - 0.2, wd + 0.6, px) * (1.0 - smoothstep(wd + 1.0, wd + 2.2, px)) * on * smoothstep(0.35, 0.9, e);
+  return vec2(max(ln.x, max(ln.y, ln.z)), max(hi.x, max(hi.y, hi.z)));
 }
 `;
-const EDGE_GLSL = `outgoingLight = mix(outgoingLight, uInk, max(inkOf(vBary, vEdge), max(inkOf(vRayA, vRayEA), inkOf(vRayB, vRayEB))));`;
+const EDGE_GLSL = `{
+  vec2 i0 = inkOf(vBary, vEdge), i1 = inkOf(vRayA, vRayEA), i2 = inkOf(vRayB, vRayEB);
+  float ink = max(i0.x, max(i1.x, i2.x)), hi = max(i0.y, max(i1.y, i2.y)) * (1.0 - ink);
+  outgoingLight = mix(mix(outgoingLight, uHi, hi), uInk, ink);
+}`;
 const INK_DARK = new THREE.Color(0x2b2a28), INK_LIGHT = new THREE.Color(0xf6f1e7);
 /** Ink that shows on a paper colour: dark, or light on very dark paper. */
 const inkFor = (c: THREE.Color) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.035 ? INK_LIGHT : INK_DARK);
+/**
+ * The light band beside strong lines: the paper's colour lit up, as the rounded edge of a fold
+ * catches the light. It shows most on dark and mid-tone paper (light paper barely changes), and on
+ * very dark paper, where the ink is light, it is a darker band instead.
+ */
+const hiFor = (c: THREE.Color, out: THREE.Color) => {
+  const L = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (L < 0.035) return out.copy(c).multiplyScalar(0.4);
+  return out.copy(c).lerp(new THREE.Color(1, 1, 1), 0.16 + 0.22 * Math.min(1, 0.25 / Math.max(L, 0.05)));
+};
 
 /** One sheet's simulated mesh in the scene. */
 class SheetView {
@@ -230,6 +249,7 @@ class SheetView {
   private rayEBuf!: THREE.InterleavedBuffer;
   private rayKey = '';
   private inks = [{ value: INK_DARK.clone() }, { value: INK_DARK.clone() }];
+  private his = [{ value: new THREE.Color() }, { value: new THREE.Color() }];
   /** Device pixels per CSS pixel, so lines are as wide on every screen. */
   px = { value: 1 };
   constructor(public mesh: SimMesh, colors: { front: string; back: string }) {
@@ -296,14 +316,16 @@ class SheetView {
     this.geo.setAttribute('aRayEB', new THREE.InterleavedBufferAttribute(rayE, 3, 3));
     this.rayBuf = ray; this.rayEBuf = rayE;
     this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
-    const mk = (color: string, side: THREE.Side, ink: { value: THREE.Color }) => {
+    const mk = (color: string, side: THREE.Side, ink: { value: THREE.Color }, hi: { value: THREE.Color }) => {
       const m = new THREE.MeshStandardMaterial({
         color, side, flatShading: true, roughness: 0.92, metalness: 0,
         polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
       });
       ink.value = inkFor(m.color);
+      hiFor(m.color, hi.value);
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uInk = ink;
+        sh.uniforms.uHi = hi;
         sh.uniforms.uPx = this.px;
         sh.vertexShader = 'attribute vec3 aBary; attribute vec3 aEdge; attribute vec3 aRayA; attribute vec3 aRayB; attribute vec3 aRayEA; attribute vec3 aRayEB;\n' +
           'varying vec3 vBary; varying vec3 vEdge; varying vec3 vRayA; varying vec3 vRayB; varying vec3 vRayEA; varying vec3 vRayEB;\n' +
@@ -312,8 +334,8 @@ class SheetView {
       };
       return m;
     };
-    this.front = new THREE.Mesh(this.geo, mk(colors.front, THREE.FrontSide, this.inks[0]));
-    this.back = new THREE.Mesh(this.geo, mk(colors.back, THREE.BackSide, this.inks[1]));
+    this.front = new THREE.Mesh(this.geo, mk(colors.front, THREE.FrontSide, this.inks[0], this.his[0]));
+    this.back = new THREE.Mesh(this.geo, mk(colors.back, THREE.BackSide, this.inks[1], this.his[1]));
     // Paper casts onto the table only: self-shadowing between layers a hair apart shows as acne.
     for (const m of [this.front, this.back]) { m.castShadow = true; m.receiveShadow = false; }
     // Creases made in this step are drawn dashed in their colour (valley, mountain, or crease-and-unfold)
@@ -480,6 +502,7 @@ class SheetView {
       const mat = m.material as THREE.MeshStandardMaterial;
       mat.color.set(i ? c.back : c.front);
       this.inks[i].value = inkFor(mat.color);
+      hiFor(mat.color, this.his[i].value);
     });
   }
   dispose() {
@@ -825,6 +848,9 @@ export class FoldViewer {
     this.opts.onFrame?.(this.t);
   }
 
+  /** While set, `layout` places faces from these blended transforms and levels instead of the solved ones. */
+  private blend: { X: Float64Array[]; levels: ArrayLike<number>[] } | null = null;
+
   /** Places the meshes for the current time, from the solved frames of the step. */
   private updateMesh(_iters = 0) {
     const { index, local } = this.current();
@@ -842,7 +868,22 @@ export class FoldViewer {
         low[0] = Math.min(low[0], l[0]); low[1] = Math.min(low[1], l[1]);
       });
     };
-    if (span) {
+    const A = span ? this.kin.rigidAt(this.step, span[0]) : null, B = span ? this.kin.rigidAt(this.step, span[1]) : null;
+    if (span && A && B) {
+      // Both ends are rigid poses: blend every face's placement from one to the other. Faces that meet
+      // at a crease meet at both ends, so they still meet all the way between: the paper squeezes into
+      // its folded shape in one piece instead of fading from one picture to the other.
+      const e = smooth(span[0], span[1], this.t);
+      const la = this.kin.levelsAt(this.step, span[0]), lb = this.kin.levelsAt(this.step, span[1]);
+      this.blend = {
+        X: A.map((a, si) => a.map((x, k) => x + (B[si][k] - x) * e)),
+        levels: la.map((l, si) => l.map((x, k) => x + (lb[si][k] - x) * e)),
+      };
+      pose(this.t, this.sheets);
+      this.blend = null;
+      this.sheets.forEach((sv) => sv.setOpacity(1));
+      this.ghosts.forEach((sv) => sv.setOpacity(0));
+    } else if (span) {
       const e = smooth(span[0], span[1], this.t);
       pose(span[1], this.sheets);
       pose(span[0], this.ghosts);
@@ -865,8 +906,8 @@ export class FoldViewer {
    * its own front normal (stack.ts); the strips along the creases (SheetView) keep the paper joined.
    */
   private layout(fp: FlatPhase, local: number, t: number, R: Float32Array[]): Float32Array[] {
-    const X = this.kin.rigidAt(this.step, t), raw = X ? null : this.kin.posAt(this.step, t);
-    const levels = this.kin.levelsAt(this.step, t), off = this.layerGap;
+    const X = this.blend?.X ?? this.kin.rigidAt(this.step, t), raw = X ? null : this.kin.posAt(this.step, t);
+    const levels = this.blend?.levels ?? this.kin.levelsAt(this.step, t), off = this.layerGap;
     const v = new THREE.Vector3(), w = new THREE.Vector3();
     return this.sheets.map((sh, si) => {
       const mesh = this.sim.meshes[si], rv = sh.rvert, rf = sh.rface, out = R[si], nf = mesh.faces.length;
