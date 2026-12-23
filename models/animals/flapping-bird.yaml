@@ -1,0 +1,96 @@
+id: flapping-bird
+title: Flapping bird
+family: flapping-bird
+aliases: [flapping crane, flapping bird]
+categories: [animals/birds, action]
+tags: [bird, bird base, reverse fold, action, toy, traditional, japanese, classic]
+difficulty: 3
+description: The traditional flapping bird. It starts from the bird base like the crane, but the neck and tail are lifted without narrowing them first. Hold the base of the neck and pull the tail, and the wings flap.
+credits:
+  designer: Traditional
+  script: Origami project
+materials:
+  - id: paper
+    size: 15
+    diamond: true
+    colors: { front: "#3fa7d6", back: "#fbf7ee" }
+steps:
+  - text: White side up, fold in half along both diagonals and both midlines, unfolding each time.
+    ops:
+      - crease: mountain
+        line: [A, C]
+        move: B
+      - crease: mountain
+        line: [B, D]
+        move: A
+      - crease: valley
+        line: [mid(A B), mid(C D)]
+        move: A
+      - crease: valley
+        line: [mid(A D), mid(B C)]
+        move: A
+  - text: Add the creases for the bird base. Each one runs from a corner to a midline, halving the angle between the edge and the diagonal. Two short creases join them across the top and bottom.
+    pattern:
+      valley:
+        - [A, lerp(mid(A B) O 0.41421356)]
+        - [A, lerp(mid(A D) O 0.41421356)]
+        - [C, lerp(mid(C B) O 0.41421356)]
+        - [C, lerp(mid(C D) O 0.41421356)]
+        - [B, lerp(mid(A B) O 0.41421356)]
+        - [B, lerp(mid(C B) O 0.41421356)]
+        - [D, lerp(mid(A D) O 0.41421356)]
+        - [D, lerp(mid(C D) O 0.41421356)]
+      mountain:
+        - [lerp(mid(A B) O 0.41421356), lerp(mid(A D) O 0.41421356)]
+        - [lerp(mid(C B) O 0.41421356), lerp(mid(C D) O 0.41421356)]
+  - text: Collapse along the creases into the bird base, a long diamond. Two corners become the wide flaps at one end, and the other two meet as two narrow flaps at the other end.
+    collapse:
+      fixed: lerp(O A 0.2)
+      valley:
+        - [A, lerp(mid(A B) O 0.41421356)]
+        - [A, lerp(mid(A D) O 0.41421356)]
+        - [C, lerp(mid(C B) O 0.41421356)]
+        - [C, lerp(mid(C D) O 0.41421356)]
+        - [B, lerp(mid(A B) O 0.41421356)]
+        - [B, lerp(mid(C B) O 0.41421356)]
+        - [D, lerp(mid(A D) O 0.41421356)]
+        - [D, lerp(mid(C D) O 0.41421356)]
+        - [O, lerp(mid(A B) O 0.41421356)]
+        - [O, lerp(mid(A D) O 0.41421356)]
+        - [O, lerp(mid(C B) O 0.41421356)]
+        - [O, lerp(mid(C D) O 0.41421356)]
+      mountain:
+        - [lerp(mid(A B) O 0.41421356), lerp(mid(A D) O 0.41421356)]
+        - [lerp(mid(C B) O 0.41421356), lerp(mid(C D) O 0.41421356)]
+        - [O, B]
+        - [O, D]
+  - text: Turn the model around so the split end, with its two loose flaps, points down.
+    rotate: 180
+  - text: Fold the left narrow point up and out between the layers, so it points up at an angle beside the wing (inside reverse fold). This is the tail.
+    reverse: inside
+    line: [at(10.6066 13.4066), at(7.5156 12.5776)]
+    move: at(10.3066 7.6066)
+  - text: Fold the right narrow point up the same way. This is the neck.
+    reverse: inside
+    line: [at(10.6066 13.4066), at(13.6976 12.5776)]
+    move: at(10.9066 7.6066)
+  - text: Fold the tip of the neck down between its layers to make the head (inside reverse fold).
+    reverse: inside
+    line: [at(12.334 17.477), at(15.037 18.777)]
+    move: at(14.047 19.167)
+  - text: Fold both wings down along the line joining the neck and the tail, the front wing towards you and the back wing behind.
+    pin: { XL: at(7.4934 13.7166), XR: at(13.7198 13.7166) }
+    fold: both
+    line: [XL, XR]
+    move: at(10.6066 20.9)
+    name: wings
+  - text: Lift the wings until they stand out from the body, a little below level.
+    shape:
+      creases:
+        - { creases: wings, angle: 100 }
+      soft: true
+  - text: Set the bird on the table.
+    stand: { on: [XL, XR], angle: -90 }
+finish:
+  camera: { azimuth: -30, elevation: 25, zoom: 1.1 }
+  text: Your flapping bird is done. Hold it at the base of the neck and gently pull the tail back and forth, and the wings flap.

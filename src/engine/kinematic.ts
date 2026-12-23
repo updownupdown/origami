@@ -649,13 +649,18 @@ export function faceMotion(ph: Phase, f: PhaseFace, t: number): number[] {
 /**
  * A reverse fold. Paper has to flex to make one, so no rigid motion exists; this one keeps the flap
  * inside the model's plane, as it is in the hand: the flap swings about the point where the fold
- * line meets its spine, and at the same time narrows onto its spine and opens out again on the
- * other side (it turns inside out, seen flat). The start and end are the exact folded poses.
+ * line meets its spine, and at the same time narrows onto its own middle line and opens out again
+ * (it turns inside out, seen flat), so it stays over the model all the way. The start and end are the exact folded poses.
  */
 function reverseMotion(spine: [V2, V2], u: number[], D: number[], e: number): number[] {
   const [V, far] = spine;
   const L = Math.hypot(far[0] - V[0], far[1] - V[1]) || 1;
-  const s = [(far[0] - V[0]) / L, (far[1] - V[1]) / L];
+  const sp = [(far[0] - V[0]) / L, (far[1] - V[1]) / L];
+  // Turn the flap over its own middle (halfway between its spine and the fold line), not over its
+  // spine: turned over its spine, a wide flap flips out past the edge of the model on the way.
+  const w = u[0] * sp[0] + u[1] * sp[1] < 0 ? -1 : 1;
+  const mx = sp[0] + w * u[0], my = sp[1] + w * u[1], ml = Math.hypot(mx, my);
+  const s = ml > 1e-6 ? [mx / ml, my / ml] : sp;
   let th = 2 * (Math.atan2(u[1], u[0]) - Math.atan2(s[1], s[0]));
   while (th > Math.PI) th -= 2 * Math.PI;
   while (th <= -Math.PI) th += 2 * Math.PI;
@@ -930,6 +935,16 @@ export class Kinematics {
         return;
       }
       missed = Math.max(missed, best.miss);
+      if (flat && (ph.motion === 'chain' || ph.motion === 'refold') && best.out.length) {
+        // The solver ends a hair off the exact folded pose, which the next step starts from. Bring
+        // the motion onto it gradually, so the step ends exactly where the next one begins.
+        const end = this.flatPose(ph, A, 'b'), Xe = best.Xe;
+        for (const f of best.out) {
+          const u = Math.max(0, Math.min(1, f.t * np - p));
+          f.X = f.X.map((x, si) => x.map((v, k) => v + (end[si][k] - Xe[si][k]) * u));
+        }
+        best.Xe = end;
+      }
       frames.push(...best.out);
       X = best.Xe;
     });

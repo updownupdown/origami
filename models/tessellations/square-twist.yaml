@@ -19,7 +19,7 @@ steps:
     grid: { n: 8 }
   - text: Collapse the twist. Pinch the four pleats towards the centre and turn the middle square as the pleats lie down around it.
     collapse:
-      fixed: paper(8 8)
+      fixed: paper(2 14)
       mountain:
       - [paper(8 10), paper(6 8)]
       - [paper(6 8), paper(8 6)]
