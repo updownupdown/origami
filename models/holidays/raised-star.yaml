@@ -1,0 +1,94 @@
+id: raised-star
+title: Raised five-pointed star
+family: star
+variant: Raised
+aliases: [3d star, star, five pointed star, 5 pointed star, christmas star, pentagram]
+categories: [holidays, geometric/shapes]
+tags: [star, five-pointed, 3D, modular, five sheets, christmas, our design]
+difficulty: 2
+description: A raised star made of five squares. Each point is a square folded into a long kite and bent into a roof, and the five roofs meet in a peak in the middle.
+credits:
+  designer: Origami project (original design)
+  script: Origami project
+  note: Our own design and folding sequence. Each point is a square folded into a kite with corner-to-midpoint folds, so its tip is 36.87°, close to the 36° of a perfect star point.
+materials:
+  - id: u1
+    name: Point 1
+    size: 10
+    diamond: true
+    start: front-up
+    at: [-40, -8]
+    colors: { front: "#f2b632", back: "#fbf1d0" }
+  - id: u2
+    name: Point 2
+    size: 10
+    diamond: true
+    start: front-up
+    at: [-24, -8]
+    colors: { front: "#f2b632", back: "#fbf1d0" }
+  - id: u3
+    name: Point 3
+    size: 10
+    diamond: true
+    start: front-up
+    at: [-8, -8]
+    colors: { front: "#f2b632", back: "#fbf1d0" }
+  - id: u4
+    name: Point 4
+    size: 10
+    diamond: true
+    start: front-up
+    at: [8, -8]
+    colors: { front: "#f2b632", back: "#fbf1d0" }
+  - id: u5
+    name: Point 5
+    size: 10
+    diamond: true
+    start: front-up
+    at: [24, -8]
+    colors: { front: "#f2b632", back: "#fbf1d0" }
+steps:
+  - text: "Point 1: start with a square turned as a diamond, coloured side up. Pinch the middle of the two lower edges: fold the bottom corner up to a side corner, pinch the edge, and open it again. Then fold the right edge behind, along a line from the top corner to the right-hand pinch."
+    sheet: u1
+    pin: { M1R: mid(u1.B u1.C), M1L: mid(u1.D u1.C) }
+    ops:
+      - { fold: mountain, sheet: u1, line: [u1.A, M1R], move: u1.B }
+  - text: Fold the left edge behind the same way, along a line from the top corner to the left-hand pinch. The front is now a long kite with a sharp point at the top.
+    ops:
+      - { fold: mountain, sheet: u1, line: [u1.A, M1L], move: u1.D }
+  - text: Fold the kite in half behind along its middle, top point to bottom point, through all the layers. Open it again part way, so the kite stands up along its middle like a steep roof.
+    ops:
+      - { crease: mountain, sheet: u1, name: ridge1, line: [u1.A, u1.C], move: u1.B }
+      - shape: { fixed: lerp(lerp(u1.A u1.C 0.6) M1R 0.3), creases: [ { creases: ridge1, kind: mountain, angle: 115.697 } ] }
+  - text: "Points 2 to 5: fold each one just like point 1. Pinch the middles of the lower edges, fold both edges behind from the top corner to the pinches, then fold in half along the middle and open it into a roof."
+    sheet: u2
+    pin: { M2R: mid(u2.B u2.C), M2L: mid(u2.D u2.C), M3R: mid(u3.B u3.C), M3L: mid(u3.D u3.C), M4R: mid(u4.B u4.C), M4L: mid(u4.D u4.C), M5R: mid(u5.B u5.C), M5L: mid(u5.D u5.C) }
+    ops:
+      - { fold: mountain, sheet: u2, line: [u2.A, M2R], move: u2.B }
+      - { fold: mountain, sheet: u2, line: [u2.A, M2L], move: u2.D }
+      - { crease: mountain, sheet: u2, name: ridge2, line: [u2.A, u2.C], move: u2.B }
+      - shape: { fixed: lerp(lerp(u2.A u2.C 0.6) M2R 0.3), creases: [ { creases: ridge2, kind: mountain, angle: 115.697 } ] }
+      - { fold: mountain, sheet: u3, line: [u3.A, M3R], move: u3.B }
+      - { fold: mountain, sheet: u3, line: [u3.A, M3L], move: u3.D }
+      - { crease: mountain, sheet: u3, name: ridge3, line: [u3.A, u3.C], move: u3.B }
+      - shape: { fixed: lerp(lerp(u3.A u3.C 0.6) M3R 0.3), creases: [ { creases: ridge3, kind: mountain, angle: 115.697 } ] }
+      - { fold: mountain, sheet: u4, line: [u4.A, M4R], move: u4.B }
+      - { fold: mountain, sheet: u4, line: [u4.A, M4L], move: u4.D }
+      - { crease: mountain, sheet: u4, name: ridge4, line: [u4.A, u4.C], move: u4.B }
+      - shape: { fixed: lerp(lerp(u4.A u4.C 0.6) M4R 0.3), creases: [ { creases: ridge4, kind: mountain, angle: 115.697 } ] }
+      - { fold: mountain, sheet: u5, line: [u5.A, M5R], move: u5.B }
+      - { fold: mountain, sheet: u5, line: [u5.A, M5L], move: u5.D }
+      - { crease: mountain, sheet: u5, name: ridge5, line: [u5.A, u5.C], move: u5.B }
+      - shape: { fixed: lerp(lerp(u5.A u5.C 0.6) M5R 0.3), creases: [ { creases: ridge5, kind: mountain, angle: 115.697 } ] }
+  - text: Set two points side by side on the table, tips out and blunt ends meeting in the middle, so a long edge of one lies along a long edge of the other. Glue them along that edge.
+    ops:
+      - pose: { sheet: u1, point: u1.A, along: u1.C, to: at(0.0000 37.6105), lean: 74.240, toward: 270.000, turn: 302.152 }
+      - pose: { sheet: u2, point: u2.A, along: u2.C, to: at(-12.9444 28.2059), lean: 74.240, toward: 342.000, turn: 302.152 }
+  - text: Add the other three points the same way, gluing each one to the one before and the last one to the first. The blunt ends meet in a peak in the middle.
+    ops:
+      - pose: { sheet: u3, point: u3.A, along: u3.C, to: at(-8.0001 12.9889), lean: 74.240, toward: 54.000, turn: 302.152 }
+      - pose: { sheet: u4, point: u4.A, along: u4.C, to: at(8.0001 12.9889), lean: 74.240, toward: 126.000, turn: 302.152 }
+      - pose: { sheet: u5, point: u5.A, along: u5.C, to: at(12.9444 28.2059), lean: 74.240, toward: 198.000, turn: 302.152 }
+finish:
+  camera: { azimuth: -20, elevation: 40, zoom: 1.2 }
+  text: Your star is ready. Fold five more and glue the two stars back to back for a star you can hang up.
