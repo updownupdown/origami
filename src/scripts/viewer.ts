@@ -14,7 +14,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { CameraSpec, CompiledModel, Phase, PhaseFace } from '../engine/types';
 import { stateBefore } from '../engine/svg';
 import { FoldSim, type SimMesh } from '../engine/sim';
-import { Kinematics } from '../engine/kinematic';
+import { Kinematics, deepestLevel } from '../engine/kinematic';
 
 type V2 = [number, number];
 const apply = (m: number[], p: V2): V2 => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
@@ -590,8 +590,10 @@ export class FoldViewer {
     this.colors = opts.colors;
     this.thick = model.extent * 0.0016;
     // Paper thickness: about 0.15 mm on a 15 cm sheet (real paper is about 0.1 mm), so stacked layers
-    // read as separate sheets without the model looking like a block from the side.
-    this.layerGap = model.extent * 0.001;
+    // read as separate sheets without the model looking like a block from the side. Models that stack
+    // many layers (a frog's legs are 40 layers deep) get thinner paper, so the deepest stack stays
+    // within 1% of the model's size instead of standing up as a tall block with walls of creases.
+    this.layerGap = model.extent * Math.min(0.001, 0.01 / Math.max(1, deepestLevel(model.kin)));
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: !!opts.thumbnail });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
