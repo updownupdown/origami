@@ -339,6 +339,8 @@ export interface Phase {
    * plane of the model while it turns inside out.
    */
   spine?: [V2, V2];
+  /** An inside reverse fold: the flap is pushed in between the layers rather than wrapped round them. */
+  inside?: boolean;
   center?: V2;
   angle?: number;
   faces: PhaseFace[];

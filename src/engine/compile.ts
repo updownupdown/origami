@@ -585,6 +585,7 @@ function opFold(st: State, op: FoldOp): Phase {
     if (best && V) {
       const far = side(best[0], p, q) > side(best[1], p, q) ? best[0] : best[1];
       if (dist(far, V) > 1e-6) phase.spine = [V, far];
+      if (op.reverse === 'inside') phase.inside = true;
     }
   }
   // Diagram: the fold line across the moving paper, and an arrow.

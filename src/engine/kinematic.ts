@@ -636,7 +636,7 @@ export function faceMotion(ph: Phase, f: PhaseFace, t: number): number[] {
     const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
     const u = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L, 0];
     if (ph.motion === 'crease') return axisRot([P[0], P[1], 0], u, Math.PI * 0.85 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t)) * f.d);
-    if (ph.motion === 'hinge' && ph.spine) return reverseMotion(ph.spine, u, D, e);
+    if (ph.motion === 'hinge' && ph.spine) return ph.inside ? pushMotion([P[0], P[1]], u, D, e) : reverseMotion(ph.spine, u, D, e);
     const M = axisRot([P[0], P[1], 0], u, Math.PI * e * f.d);
     const Mend = axisRot([P[0], P[1], 0], u, Math.PI * f.d);
     // Land exactly where the flat engine says (any shift beyond the pure turn is added in linearly).
@@ -644,6 +644,23 @@ export function faceMotion(ph: Phase, f: PhaseFace, t: number): number[] {
     return M;
   }
   return partial(D, e);
+}
+
+/**
+ * An inside reverse fold, pushed in. Every point of the flap moves straight across the fold line
+ * (the flap narrows onto the line, then opens out again as its mirror image), turning through the
+ * thickness on the way. The tip travels in a straight line to where it ends, so it never sticks out
+ * past the model showing its inside, which against the table looked like the flap going see-through;
+ * it slides in between the layers and is hidden there. Start and end are the exact folded poses.
+ */
+function pushMotion(V: V2, u: number[], D: number[], e: number): number[] {
+  const c = Math.cos(Math.PI * e), k = 1 - c;
+  const S = [c + k * u[0] * u[0], k * u[0] * u[1], 0, k * u[0] * u[1], c + k * u[1] * u[1], 0, 0, 0, c];
+  const M = [...S, V[0] - (S[0] * V[0] + S[1] * V[1]), V[1] - (S[3] * V[0] + S[4] * V[1]), 0];
+  const Se = [2 * u[0] * u[0] - 1, 2 * u[0] * u[1], 0, 2 * u[0] * u[1], 2 * u[1] * u[1] - 1, 0, 0, 0, -1];
+  const end = [...Se, V[0] - (Se[0] * V[0] + Se[1] * V[1]), V[1] - (Se[3] * V[0] + Se[4] * V[1]), 0];
+  // Land exactly where the flat engine says.
+  return M.map((m, i) => m + (D[i] - end[i]) * e);
 }
 
 /**
@@ -705,6 +722,17 @@ export interface KinRecord {
 
 const b64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = (s: string) => { const bin = atob(s), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+
+/** The highest paper level any face reaches in a model's build-time record (0 if there is none). */
+export function deepestLevel(rec: KinRecord | undefined): number {
+  let m = 0;
+  for (const st of rec?.steps ?? []) {
+    const v = new Int16Array(unb64(st.levels).buffer);
+    for (let i = 0; i < v.length; i++) m = Math.max(m, Math.abs(v[i]));
+  }
+  return m;
+}
+
 
 /**
  * How a step is shown: 'exact' (flat folds, drawn from the flat-fold engine), 'kinematic' (rigid
